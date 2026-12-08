@@ -1,4 +1,5 @@
 {
   "name": "NexGen IoT",
-  "homeassistant": "2024.1.0"
+  "homeassistant": "2024.1.0",
+  "country": ["ZA"]
 }

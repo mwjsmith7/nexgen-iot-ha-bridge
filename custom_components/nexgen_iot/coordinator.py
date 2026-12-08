@@ -8,9 +8,10 @@ from datetime import timedelta
 
 import aiohttp
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import NexGenApiClient, CannotConnect, InvalidAuth
+from .api import CannotConnect, InvalidAuth, NexGenApiClient
 from .const import UPDATE_INTERVAL_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,7 +68,7 @@ class NexGenCoordinator(DataUpdateCoordinator[dict[str, dict]]):
                     await websocket.close()
             except asyncio.CancelledError:
                 raise
-            except (aiohttp.ClientError, OSError, ValueError) as err:
+            except (CannotConnect, aiohttp.ClientError, OSError, ValueError) as err:
                 _LOGGER.warning(
                     "NexGen IoT live updates disconnected; retrying in %s seconds: %s",
                     retry_delay,
@@ -120,7 +121,8 @@ class NexGenCoordinator(DataUpdateCoordinator[dict[str, dict]]):
         try:
             devices = await self.client.get_devices()
         except InvalidAuth as err:
-            raise UpdateFailed(f"Authentication failed: {err}") from err
+            # Starts Home Assistant's re-link (reauth) flow.
+            raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
         except CannotConnect as err:
             raise UpdateFailed(f"Cannot reach NexGen IoT API: {err}") from err
 
@@ -130,7 +132,7 @@ class NexGenCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             try:
                 state = await self.client.get_device_state(device_id)
                 data[device_id] = {**device, **state}
-            except Exception:
+            except CannotConnect:
                 # Keep device in data with no state so entities remain visible
                 data[device_id] = device
 

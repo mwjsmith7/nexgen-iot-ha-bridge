@@ -1,23 +1,23 @@
 # NexGen IoT — Home Assistant Integration
 
-A HACS custom integration that connects your [NexGen IoT](https://nexgen-iot.co.za) devices directly to Home Assistant via the cloud API — no MQTT broker required.
+A HACS custom integration that connects your [NexGen IoT](https://nexgen-iot.co.za) devices directly to Home Assistant via the cloud API — no MQTT broker required. NexGen IoT is a South African service.
 
 ## Features
 
-- **Relay switches** — control gate/door relays and power outputs
-- **Trigger buttons** — momentary pulse for gate openers and door bells
-- **Door / motion sensors** — binary sensors for open/closed and motion states
-- **Environmental sensors** — temperature, humidity, AQI, and CO₂
+- **Relay switches** — control gate/door relays and power outputs (one per relay)
+- **Trigger buttons** — momentary pulse for gate openers
+- **Door sensors** — open/closed binary sensor on devices with a door contact
+- **Temperature and humidity sensors** — on devices with a temperature/humidity sensor
 
-All entities update every 30 seconds via the NexGen IoT cloud API.
+State changes arrive live over the NexGen IoT cloud connection; the integration also refreshes every 30 seconds.
 
 ## Installation
 
 ### HACS (recommended)
 
-1. Open HACS → **Integrations** → ⋮ → **Custom repositories**
-2. Add `https://github.com/nexgen-iot/nexgen-iot-ha-integration` as an **Integration**
-3. Install **NexGen IoT** from the HACS store
+1. Open HACS → ⋮ → **Custom repositories**
+2. Add `https://github.com/mwjsmith7/nexgen-iot-ha-bridge` with type **Integration**
+3. Install **NexGen IoT** from HACS
 4. Restart Home Assistant
 
 ### Manual
@@ -27,20 +27,23 @@ Copy `custom_components/nexgen_iot/` into your HA `config/custom_components/` di
 ## Setup
 
 1. Go to **Settings → Devices & Services → Add Integration** and search for **NexGen IoT**
-2. Leave the API URL as default (or enter your self-hosted URL)
+2. Leave the API URL as default (or enter your self-hosted HTTPS URL)
 3. Note the link code shown on screen
 4. Visit [https://portal.nexgen-iot.co.za/ha-link](https://portal.nexgen-iot.co.za/ha-link) and enter the code
 5. Click **Submit** in Home Assistant — your devices will appear automatically
 
+Each NexGen IoT account can be added once. If the link is later removed or expires, Home Assistant asks you to link the same account again.
+
 ## Entities
 
-| Device type | Entities created |
+Entities are created from what each device has enabled in the NexGen IoT app:
+
+| Device setting | Entities created |
 |---|---|
-| NexGate Pro / NexDoor Pro | Relay switch(es), Trigger button, Door sensor |
-| NexSwitch Dual | 2× Relay switches |
-| NexSense T/H | Temperature, Humidity sensors |
-| NexSense AQ | Temperature, Humidity, AQI, CO₂ sensors |
-| NexDoor Sensor | Door binary sensor |
+| Relay 1 (always) | Relay 1 switch, Trigger 1 button |
+| Relay 2 enabled | Relay 2 switch, Trigger 2 button |
+| Door status enabled | Door binary sensor (open/closed) |
+| Temperature/humidity enabled | Temperature and Humidity sensors |
 
 ## Requirements
 

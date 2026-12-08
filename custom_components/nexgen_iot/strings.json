@@ -11,15 +11,24 @@
       "link": {
         "title": "Link your account",
         "description": "Enter the code **{link_code}** at [{link_url}]({link_url}) to authorise Home Assistant, then click **Submit**."
+      },
+      "reauth_confirm": {
+        "title": "Link your account again",
+        "description": "NexGen IoT no longer accepts this Home Assistant link (it was removed or expired after a long time unused). Click **Submit** to get a new link code for the same account."
       }
     },
     "error": {
       "cannot_connect": "Cannot reach the NexGen IoT API. Check the URL and your internet connection.",
+      "invalid_url": "Enter a valid HTTPS API URL. Unencrypted HTTP connections are not supported.",
       "not_yet_approved": "Code not yet approved. Approve it at the portal, then try again.",
+      "code_expired": "That code expired. A new code is shown above; approve it at the portal, then try again.",
+      "too_many_attempts": "Too many attempts. Wait a minute, then try again.",
       "unknown": "Unexpected error. Please try again."
     },
     "abort": {
-      "already_configured": "NexGen IoT is already configured."
+      "already_configured": "This NexGen IoT account is already configured.",
+      "reauth_successful": "NexGen IoT is linked again.",
+      "wrong_account": "That code was approved by a different NexGen IoT account. Approve it with the account this entry was set up with."
     }
   }
 }
