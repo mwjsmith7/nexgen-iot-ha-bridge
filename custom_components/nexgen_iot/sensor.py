@@ -16,7 +16,28 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import NexGenCoordinator
-from .entity import NexGenEntity
+from .entity import NexGenEntity, async_setup_device_entities, first_value
+
+
+def _number(value) -> float | None:
+    """A reading as a float; None for missing or unparseable values."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _build(coordinator: NexGenCoordinator, device_id: str, device: dict) -> list[SensorEntity]:
+    entities: list[SensorEntity] = []
+    if device.get("dhtEnabled"):
+        entities.append(NexGenTemperatureSensor(coordinator, device_id))
+        entities.append(NexGenHumiditySensor(coordinator, device_id))
+    if device.get("aqEnabled") or device.get("airQualityEnabled"):
+        entities.append(NexGenAQISensor(coordinator, device_id))
+        entities.append(NexGenCO2Sensor(coordinator, device_id))
+    return entities
 
 
 async def async_setup_entry(
@@ -25,93 +46,54 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: NexGenCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[SensorEntity] = []
-
-    for device_id, device in coordinator.data.items():
-        if device.get("dhtEnabled"):
-            entities.append(NexGenTemperatureSensor(coordinator, device_id))
-            entities.append(NexGenHumiditySensor(coordinator, device_id))
-        if device.get("aqEnabled") or device.get("airQualityEnabled"):
-            entities.append(NexGenAQISensor(coordinator, device_id))
-            entities.append(NexGenCO2Sensor(coordinator, device_id))
-
-    async_add_entities(entities)
+    async_setup_device_entities(coordinator, entry, async_add_entities, _build)
 
 
-class NexGenTemperatureSensor(NexGenEntity, SensorEntity):
+class _NexGenSensor(NexGenEntity, SensorEntity):
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _suffix = ""
+    _label = ""
+    _keys: tuple[str, ...] = ()
+
+    def __init__(self, coordinator: NexGenCoordinator, device_id: str) -> None:
+        super().__init__(coordinator, device_id)
+        self._attr_unique_id = f"{device_id}_{self._suffix}"
+
+    @property
+    def name(self) -> str:
+        return f"{self._device_data.get('name', 'NexGen')} {self._label}"
+
+    @property
+    def native_value(self) -> float | None:
+        return _number(first_value(self._device_data, *self._keys))
+
+
+class NexGenTemperatureSensor(_NexGenSensor):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-
-    def __init__(self, coordinator: NexGenCoordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id)
-        self._attr_unique_id = f"{device_id}_temperature"
-
-    @property
-    def name(self) -> str:
-        return f"{self._device_data.get('name', 'NexGen')} Temperature"
-
-    @property
-    def native_value(self) -> float | None:
-        val = self._device_data.get("temp")
-        return float(val) if val is not None else None
+    _suffix = "temperature"
+    _label = "Temperature"
+    _keys = ("temp", "lastTemp")
 
 
-class NexGenHumiditySensor(NexGenEntity, SensorEntity):
+class NexGenHumiditySensor(_NexGenSensor):
     _attr_device_class = SensorDeviceClass.HUMIDITY
-    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = PERCENTAGE
-
-    def __init__(self, coordinator: NexGenCoordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id)
-        self._attr_unique_id = f"{device_id}_humidity"
-
-    @property
-    def name(self) -> str:
-        return f"{self._device_data.get('name', 'NexGen')} Humidity"
-
-    @property
-    def native_value(self) -> float | None:
-        val = self._device_data.get("humidity")
-        return float(val) if val is not None else None
+    _suffix = "humidity"
+    _label = "Humidity"
+    _keys = ("humidity", "lastHumidity")
 
 
-class NexGenAQISensor(NexGenEntity, SensorEntity):
+class NexGenAQISensor(_NexGenSensor):
     _attr_device_class = SensorDeviceClass.AQI
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, coordinator: NexGenCoordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id)
-        self._attr_unique_id = f"{device_id}_aqi"
-
-    @property
-    def name(self) -> str:
-        return f"{self._device_data.get('name', 'NexGen')} Air Quality"
-
-    @property
-    def native_value(self) -> int | None:
-        val = self._device_data.get("aqi") or self._device_data.get("airQuality")
-        return int(val) if val is not None else None
+    _suffix = "aqi"
+    _label = "Air Quality"
+    _keys = ("aqi", "airQuality")
 
 
-class NexGenCO2Sensor(NexGenEntity, SensorEntity):
+class NexGenCO2Sensor(_NexGenSensor):
     _attr_device_class = SensorDeviceClass.CO2
-    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = CONCENTRATION_PARTS_PER_MILLION
-
-    def __init__(self, coordinator: NexGenCoordinator, device_id: str) -> None:
-        super().__init__(coordinator, device_id)
-        self._attr_unique_id = f"{device_id}_co2"
-
-    @property
-    def name(self) -> str:
-        return f"{self._device_data.get('name', 'NexGen')} CO\u2082"
-
-    @property
-    def native_value(self) -> int | None:
-        val = (
-            self._device_data.get("co2")
-            or self._device_data.get("co2_ppm")
-            or self._device_data.get("carbonDioxide")
-        )
-        return int(val) if val is not None else None
+    _suffix = "co2"
+    _label = "CO\u2082"
+    _keys = ("co2", "co2_ppm", "carbonDioxide")

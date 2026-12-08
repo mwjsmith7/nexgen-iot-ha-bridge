@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -7,14 +9,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import NexGenCoordinator
-from .entity import NexGenEntity
-
-
-def _relay_count(device: dict) -> int:
-    explicit = device.get("relayCount") or device.get("relay_count")
-    if explicit is not None:
-        return int(explicit)
-    return 2 if device.get("relay2Enabled") else 1
+from .entity import NexGenEntity, async_setup_device_entities, relay_count
 
 
 async def async_setup_entry(
@@ -23,13 +18,15 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: NexGenCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[NexGenRelaySwitch] = []
-
-    for device_id, device in coordinator.data.items():
-        for index in range(1, _relay_count(device) + 1):
-            entities.append(NexGenRelaySwitch(coordinator, device_id, index))
-
-    async_add_entities(entities)
+    async_setup_device_entities(
+        coordinator,
+        entry,
+        async_add_entities,
+        lambda coord, device_id, device: [
+            NexGenRelaySwitch(coord, device_id, index)
+            for index in range(1, relay_count(device) + 1)
+        ],
+    )
 
 
 class NexGenRelaySwitch(NexGenEntity, SwitchEntity):
@@ -52,18 +49,17 @@ class NexGenRelaySwitch(NexGenEntity, SwitchEntity):
     @property
     def is_on(self) -> bool:
         state_key = f"relay{self._relay_index}State"
-        return (self._device_data.get(state_key) or "").upper() == "ON"
+        return str(self._device_data.get(state_key) or "").upper() == "ON"
 
-    async def async_turn_on(self, **kwargs) -> None:
-        await self.coordinator.client.send_command(
+    async def _async_set(self, state: str) -> None:
+        await self.coordinator.async_send_command(
             self._device_id,
-            {"command": "relay", "relay": self._relay_index, "state": "on"},
+            {"command": "relay", "relay": self._relay_index, "state": state},
         )
         await self.coordinator.async_request_refresh()
 
-    async def async_turn_off(self, **kwargs) -> None:
-        await self.coordinator.client.send_command(
-            self._device_id,
-            {"command": "relay", "relay": self._relay_index, "state": "off"},
-        )
-        await self.coordinator.async_request_refresh()
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_set("on")
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_set("off")

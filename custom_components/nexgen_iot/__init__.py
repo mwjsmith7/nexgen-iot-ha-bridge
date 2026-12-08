@@ -22,7 +22,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         session=aiohttp_client.async_get_clientsession(hass),
         token=entry.data[CONF_TOKEN],
     )
-    coordinator = NexGenCoordinator(hass, client)
+    coordinator = NexGenCoordinator(hass, entry, client)
     await coordinator.async_config_entry_first_refresh()
 
     if entry.unique_id is None:

@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .coordinator import NexGenCoordinator
-from .entity import NexGenEntity
+from .entity import NexGenEntity, async_setup_device_entities
 
 
 async def async_setup_entry(
@@ -19,13 +19,14 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: NexGenCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[BinarySensorEntity] = []
-
-    for device_id, device in coordinator.data.items():
-        if device.get("doorStatusEnabled"):
-            entities.append(NexGenDoorSensor(coordinator, device_id))
-
-    async_add_entities(entities)
+    async_setup_device_entities(
+        coordinator,
+        entry,
+        async_add_entities,
+        lambda coord, device_id, device: (
+            [NexGenDoorSensor(coord, device_id)] if device.get("doorStatusEnabled") else []
+        ),
+    )
 
 
 class NexGenDoorSensor(NexGenEntity, BinarySensorEntity):
@@ -42,5 +43,10 @@ class NexGenDoorSensor(NexGenEntity, BinarySensorEntity):
         return f"{self._device_data.get('name', 'NexGen')} Door"
 
     @property
-    def is_on(self) -> bool:
-        return (self._device_data.get("doorState") or "").upper() == "OPEN"
+    def is_on(self) -> bool | None:
+        state = str(self._device_data.get("doorState") or "").upper()
+        if state == "OPEN":
+            return True
+        if state == "CLOSED":
+            return False
+        return None
