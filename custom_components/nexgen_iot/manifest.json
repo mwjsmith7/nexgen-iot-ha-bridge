@@ -7,5 +7,5 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/mwjsmith7/nexgen-iot-ha-bridge/issues",
   "requirements": [],
-  "version": "1.2.0"
+  "version": "1.2.1"
 }
