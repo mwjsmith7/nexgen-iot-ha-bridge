@@ -1,6 +1,8 @@
+import asyncio
 import json
 from unittest.mock import AsyncMock, patch
 
+import aiohttp
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
@@ -158,3 +160,74 @@ async def test_unload(hass, api):
     entry = await setup(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED
+
+
+class FakeWebSocket:
+    """A live connection that sends the given messages, then closes."""
+
+    def __init__(self, messages=(), close_code=1006):
+        self._messages = list(messages)
+        self.close_code = close_code
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        if not self._messages:
+            raise StopAsyncIteration
+        return type("Msg", (), {"type": aiohttp.WSMsgType.TEXT, "data": self._messages.pop(0)})
+
+    async def close(self):
+        return None
+
+
+async def test_websocket_backs_off_until_the_server_confirms_login(hass, api):
+    entry = await setup(hass)
+    coord = coordinator(hass, entry)
+    delays = []
+
+    async def fake_sleep(seconds):
+        delays.append(seconds)
+        if len(delays) == 4:
+            raise asyncio.CancelledError
+
+    sockets = [FakeWebSocket(), FakeWebSocket(), FakeWebSocket(), FakeWebSocket(
+        [json.dumps({"type": "connected", "uid": "uid-1"})])]
+    with (
+        patch(f"{API}.websocket_connect", AsyncMock(side_effect=sockets)),
+        patch("custom_components.nexgen_iot.coordinator.asyncio.sleep", fake_sleep),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await coord._websocket_loop()
+    # Closed before login: 1, 2, 4. Confirmed login resets to 1.
+    assert delays == [1, 2, 4, 1]
+
+
+async def test_websocket_stops_and_relinks_on_rejected_token(hass, api):
+    entry = await setup(hass)
+    coord = coordinator(hass, entry)
+    api.get_devices.side_effect = InvalidAuth("401")
+    connect = AsyncMock(return_value=FakeWebSocket(close_code=1008))
+    with patch(f"{API}.websocket_connect", connect):
+        await coord._websocket_loop()  # returns instead of reconnecting
+    await hass.async_block_till_done()
+    assert connect.await_count == 1
+    flows = hass.config_entries.flow.async_progress()
+    assert any(flow["context"]["source"] == "reauth" for flow in flows)
+
+
+async def test_websocket_keeps_retrying_when_token_is_still_valid(hass, api):
+    entry = await setup(hass)
+    coord = coordinator(hass, entry)
+    connect = AsyncMock(return_value=FakeWebSocket(close_code=1008))
+    with (
+        patch(f"{API}.websocket_connect", connect),
+        patch(
+            "custom_components.nexgen_iot.coordinator.asyncio.sleep",
+            AsyncMock(side_effect=[None, asyncio.CancelledError]),
+        ),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await coord._websocket_loop()
+    assert connect.await_count == 2
+    assert not hass.config_entries.flow.async_progress()

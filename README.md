@@ -9,16 +9,16 @@ A HACS custom integration that connects your [NexGen IoT](https://nexgen-iot.co.
 - **Door sensors** — open/closed binary sensor on devices with a door contact
 - **Temperature and humidity sensors** — on devices with a temperature/humidity sensor
 
-State changes arrive live over the NexGen IoT cloud connection; the integration also refreshes every 30 seconds.
+State changes arrive live over the NexGen IoT cloud connection. The integration also refreshes every 5 minutes, or every 30 seconds while the live connection is down.
 
 ## Installation
 
 ### HACS (recommended)
 
-1. Open HACS → ⋮ → **Custom repositories**
-2. Add `https://github.com/mwjsmith7/nexgen-iot-ha-bridge` with type **Integration**
-3. Install **NexGen IoT** from HACS
-4. Restart Home Assistant
+1. Open HACS and search for **NexGen IoT**
+2. Install it, then restart Home Assistant
+
+If NexGen IoT does not show up in the search yet, add it as a custom repository: HACS → ⋮ → **Custom repositories**, add `https://github.com/mwjsmith7/nexgen-iot-ha-bridge` with type **Integration**, then search again.
 
 ### Manual
 

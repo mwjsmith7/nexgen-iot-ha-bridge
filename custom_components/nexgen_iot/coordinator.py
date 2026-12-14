@@ -115,11 +115,13 @@ class NexGenCoordinator(DataUpdateCoordinator[dict[str, dict]]):
                 finally:
                     self._set_live(False)
                     await websocket.close()
-                if websocket.close_code == 1008:
-                    # The backend refused the token; the next REST refresh
-                    # gets a 401 and starts the re-link flow.
-                    _LOGGER.debug("NexGen IoT live updates refused the token")
-                    await self.async_request_refresh()
+                if websocket.close_code == 1008 and await self._token_rejected():
+                    # The link was revoked or expired: stop reconnecting and
+                    # ask the user to link again. Reloading the entry after
+                    # the re-link starts a fresh loop.
+                    _LOGGER.warning("NexGen IoT rejected the link; live updates stopped")
+                    self.entry.async_start_reauth(self.hass)
+                    return
             except asyncio.CancelledError:
                 raise
             except (CannotConnect, aiohttp.ClientError, OSError, ValueError) as err:
@@ -128,6 +130,20 @@ class NexGenCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             _LOGGER.debug("NexGen IoT live updates reconnecting in %s s", retry_delay)
             await asyncio.sleep(retry_delay)
             retry_delay = min(retry_delay * 2, 60)
+
+    async def _token_rejected(self) -> bool:
+        """Check over REST whether a WebSocket policy close means a bad token.
+
+        The backend also closes with 1008 when it cannot verify a token for a
+        moment, so only a 401 from the API counts as a rejected link.
+        """
+        try:
+            await self.client.get_devices()
+        except InvalidAuth:
+            return True
+        except CannotConnect:
+            return False
+        return False
 
     @staticmethod
     def _is_connected_message(raw_message: str) -> bool:
