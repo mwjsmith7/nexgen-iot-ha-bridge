@@ -3,9 +3,9 @@
   "name": "NexGen IoT",
   "codeowners": ["@mwjsmith7"],
   "config_flow": true,
-  "documentation": "https://nexgen-iot.co.za/home-assistant.html",
+  "documentation": "https://github.com/mwjsmith7/nexgen-iot-ha-bridge",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/mwjsmith7/nexgen-iot-ha-bridge/issues",
   "requirements": [],
-  "version": "1.3.0"
+  "version": "1.3.1"
 }

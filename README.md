@@ -52,5 +52,5 @@ Entities are created from what each device has enabled in the NexGen IoT app:
 
 ## Support
 
-- Documentation: [nexgen-iot.co.za/home-assistant](https://nexgen-iot.co.za/home-assistant)
+- Documentation: [github.com/mwjsmith7/nexgen-iot-ha-bridge](https://github.com/mwjsmith7/nexgen-iot-ha-bridge)
 - Issues: [GitHub Issues](https://github.com/mwjsmith7/nexgen-iot-ha-bridge/issues)
