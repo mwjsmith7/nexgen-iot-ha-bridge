@@ -1,6 +1,6 @@
 # NexGen IoT — Home Assistant Integration
 
-A HACS custom integration that connects your [NexGen IoT](https://nexgen-iot.co.za) devices directly to Home Assistant via the cloud API — no MQTT broker required. NexGen IoT is a South African service.
+A Home Assistant integration, listed in the Marketplace (HACS), that connects your [NexGen IoT](https://nexgen-iot.co.za) devices directly to Home Assistant via the cloud API — no MQTT broker required. NexGen IoT is a South African service.
 
 ## Features
 
@@ -13,10 +13,12 @@ State changes arrive live over the NexGen IoT cloud connection. The integration 
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-1. Open HACS and search for **NexGen IoT**
+1. Go to **Settings → Marketplace** and search for **NexGen IoT**
 2. Install it, then restart Home Assistant
+
+On Home Assistant 2026.10 or older, use HACS instead: open HACS, search for **NexGen IoT**, install it and restart.
 
 ### Manual
 
