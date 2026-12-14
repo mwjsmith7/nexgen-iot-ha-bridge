@@ -18,8 +18,6 @@ State changes arrive live over the NexGen IoT cloud connection. The integration 
 1. Open HACS and search for **NexGen IoT**
 2. Install it, then restart Home Assistant
 
-If NexGen IoT does not show up in the search yet, add it as a custom repository: HACS → ⋮ → **Custom repositories**, add `https://github.com/mwjsmith7/nexgen-iot-ha-bridge` with type **Integration**, then search again.
-
 ### Manual
 
 Copy `custom_components/nexgen_iot/` into your HA `config/custom_components/` directory and restart.
